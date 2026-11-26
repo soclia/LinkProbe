@@ -1,0 +1,7 @@
+{
+  "targets": [
+    { "host": "db", "port": 5432 },
+    { "host": "db", "port": 1 }
+  ],
+  "timeoutMs": 1000
+}

@@ -1,0 +1,23 @@
+### Health
+GET http://localhost:8080/actuator/health
+
+### Submit a batch (Docker Compose network)
+POST http://localhost:8080/api/v1/probe-tasks
+Content-Type: application/json
+
+{
+  "targets": [
+    {"host": "db", "port": 5432},
+    {"host": "db", "port": 1}
+  ],
+  "timeoutMs": 1000
+}
+
+### Replace UUID with the taskId returned by POST
+GET http://localhost:8080/api/v1/probe-tasks/00000000-0000-0000-0000-000000000000
+
+### Invalid port -> 400
+POST http://localhost:8080/api/v1/probe-tasks
+Content-Type: application/json
+
+{"targets":[{"host":"db","port":0}]}

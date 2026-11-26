@@ -1,0 +1,49 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  tomcat:
+    max-http-form-post-size: 64KB
+    max-swallow-size: 64KB
+    threads:
+      max: 64
+spring:
+  application:
+    name: linkprobe
+  datasource:
+    # 本地 JVM 通过宿主机映射端口连接；Compose 会覆盖为容器网络内的 db:5432。
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/linkprobe}
+    username: ${DATABASE_USERNAME:linkprobe}
+    password: ${DATABASE_PASSWORD:linkprobe_dev}
+    hikari:
+      maximum-pool-size: 12
+      connection-timeout: 3000
+  jackson:
+    deserialization:
+      # 拒绝未知字段和小数转整数，避免拼错配置或端口时被静默接受。
+      fail-on-unknown-properties: true
+      accept-float-as-int: false
+  lifecycle:
+    timeout-per-shutdown-phase: 15s
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+probe:
+  # 执行并发、DNS 并发、持久化排队容量是三种独立资源限制。
+  concurrency: ${PROBE_CONCURRENCY:16}
+  dns-concurrency: ${PROBE_DNS_CONCURRENCY:4}
+  queue-capacity: ${PROBE_QUEUE_CAPACITY:1000}
+  # 领取后超过租约仍未完成可被恢复；正常的 REFUSED/TIMEOUT 终态不会自动重试。
+  lease-seconds: 30
+  max-attempts: 3
+  worker:
+    enabled: true
+    poll-ms: 100
+  rate-limit:
+    # 仅在数据库未保存配置时使用。1 个目标消耗 1 令牌，额度不随探测完成而返还。
+    permits-per-second: ${PROBE_RATE_PER_SECOND:2}
+    burst-capacity: ${PROBE_RATE_BURST:5}

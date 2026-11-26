@@ -1,0 +1,50 @@
+name: linkprobe
+services:
+  db:
+    # 服务名 db 同时是 Compose 网络内的 DNS 名称，app 可通过 db:5432 访问。
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: linkprobe
+      POSTGRES_USER: linkprobe
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-linkprobe_dev}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      # 命名卷跨容器重建保存任务、结果和限流配置；down -v 才会删除它。
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U linkprobe -d linkprobe"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  app:
+    build: .
+    ports:
+      # 只绑定本机回环地址，浏览器与本地数据库客户端分别使用各自的映射端口。
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/linkprobe
+      DATABASE_USERNAME: linkprobe
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-linkprobe_dev}
+      PROBE_CONCURRENCY: ${PROBE_CONCURRENCY:-16}
+      PROBE_DNS_CONCURRENCY: ${PROBE_DNS_CONCURRENCY:-4}
+      PROBE_QUEUE_CAPACITY: ${PROBE_QUEUE_CAPACITY:-1000}
+      PROBE_RATE_PER_SECOND: ${PROBE_RATE_PER_SECOND:-2}
+      PROBE_RATE_BURST: ${PROBE_RATE_BURST:-5}
+    depends_on:
+      # 等待数据库可用后启动应用，Flyway 再自动按版本执行建表/变更脚本。
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/actuator/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+    stop_grace_period: 20s
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

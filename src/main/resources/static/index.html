@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>LinkProbe · TCP 端口探测</title>
+  <link rel="stylesheet" href="/styles.css?v=3">
+  <script src="/app.js?v=3" defer></script>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <div><a href="/" class="brand">LinkProbe</a><h1>TCP 端口探测</h1><p>输入 IP 或域名和端口，查看 TCP 连接结果。</p></div>
+      <span id="connection" class="connection">正在连接…</span>
+    </header>
+    <div class="layout">
+      <!-- 探测请求与限流参数分开提交；页面约束只改善输入体验，后端仍独立校验。 -->
+      <div class="controls">
+        <section class="panel">
+          <div class="panel-heading"><h2>探测目标</h2><button id="fill-demo" class="text-button" type="button">填入示例</button></div>
+          <form id="probe-form">
+            <label for="targets-input">每行一个地址:端口，最多 100 个</label>
+            <textarea id="targets-input" rows="5" spellcheck="false" required>db:5432
+db:1</textarea>
+            <div class="submit-row"><label for="timeout-input">超时 <input id="timeout-input" type="number" min="100" max="5000" value="1000" step="1" required> ms</label><button class="button primary" id="submit-button" type="submit">开始探测</button></div>
+          </form>
+          <p id="submit-notice" class="notice" role="status" aria-live="polite">示例 db:5432 可连接，db:1 未开放。</p>
+        </section>
+        <section class="panel">
+          <div class="panel-heading"><h2>限流配置</h2><span class="tag" id="token-status">读取中</span></div>
+          <form id="rate-form">
+            <div class="settings-grid">
+              <label for="rate-input">每秒目标数<input id="rate-input" type="number" min="1" max="100000" step="1" required disabled></label>
+              <label for="capacity-input">突发容量<input id="capacity-input" type="number" min="1" max="100000" step="1" required disabled></label>
+            </div>
+            <p class="hint">每个目标消耗 1 个令牌，单批目标数不能超过桶容量。</p>
+            <div class="action-row"><button id="save-rate" type="submit" class="button secondary" disabled>保存配置</button><button id="test-rate" type="button" class="text-button">验证限流</button></div>
+          </form>
+          <p id="settings-notice" class="notice" role="status" aria-live="polite">保存后立即生效，重启后保留。</p>
+          <p id="rate-test-notice" class="notice" role="status" aria-live="polite" hidden></p>
+        </section>
+      </div>
+      <!-- 结果按任务 ID 从数据库读取，未完成时由 app.js 定时刷新。 -->
+      <section class="panel results">
+        <div class="panel-heading"><h2>探测结果</h2><span id="task-status" class="tag">等待提交</span></div>
+        <form id="query-form" class="query-form"><input id="task-id-input" aria-label="任务 ID" placeholder="输入任务 ID 查询" autocomplete="off"><button class="button secondary" type="submit">查询</button></form>
+        <div id="task-empty" class="empty-state">提交目标后，结果会自动显示在这里。</div>
+        <div id="task-content" hidden>
+          <div class="progress-row"><span id="task-summary"></span><span id="task-progress"></span></div>
+          <div class="progress-track"><div id="task-progress-bar"></div></div>
+          <div class="table-scroll"><table><thead><tr><th>目标</th><th>结果</th><th>耗时</th><th>执行次数</th></tr></thead><tbody id="results-body"></tbody></table></div>
+          <p id="task-caption" class="hint"></p>
+        </div>
+      </section>
+    </div>
+    <details class="fold" id="history-panel"><summary>最近任务 <span>点击查看</span></summary><div id="history-list" class="history-list"><p class="hint">正在读取…</p></div></details>
+    <details class="fold"><summary>接口响应 <span>最近一次操作</span></summary><pre id="response-body">提交、查询或保存配置后显示原始响应。</pre></details>
+    <footer><span>从探测服务所在网络发起连接。</span><span id="last-observed"></span></footer>
+  </main>
+</body>
+</html>

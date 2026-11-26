@@ -1,0 +1,10 @@
+/target/
+/tmp/
+/.idea/
+/.vscode/
+*.iml
+*.log
+.env
+.DS_Store
+# Local assignment reference; publish the implementation and its documentation.
+/悦游-试题.pdf

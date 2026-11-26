@@ -1,0 +1,7 @@
+target
+tmp
+.git
+.idea
+.vscode
+.env
+*.pdf
